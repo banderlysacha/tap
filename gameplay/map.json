@@ -1,0 +1,280 @@
+{
+    "world": {
+        "room.start": {
+            "name": "Forest",
+            "description": "A calm forest where our adventure begin. You have 2 choice: going west to a house or south to exit the forest",
+            "exits": {
+                "north": "room.bonus",
+                "west": "room.broken_house",
+                "south": "room.road"
+            },
+            "list_items": ["item.bsword"]
+        },
+        "room.broken_house": {
+            "name": "Broken House",
+            "description": "This house used to be warm and welcoming, but it was a very long time ago, and in the back of this house, a door with a sign that says 'keep out, don't go further or you will perish !!!!'",
+            "exits": {
+                "east": "room.start",
+                "west": "room.final_zone"
+                }
+        },
+        "room.road": {
+            "name": "Road to Nyelle Village",
+            "description": "Small dirt trail lined with fields, you see a poor man in distress and a goblin",
+            "exits": {
+                "north": "room.start",
+                "south": "room.village"
+            },
+            "spawns": {
+                "npc_type": ["npc.gobelin","npc.scared_one"]
+            }
+        },
+        "room.village": {
+            "name": "Nyelle Village",
+            "description": "A quiet town",
+            "exits": {
+                "north": "room.road",
+                "south": "room.shop",
+                "west": "room.bridge"
+            },
+            "spawns": {
+                "npc_type": ["npc.chief"]
+            }        
+        },
+        "room.shop": {
+            "name": "Candy-Shop",
+            "description": "The best shop in town.",
+            "exits": {
+                "north": "room.village"
+            },
+            "spawns": {
+                "npc_type": ["npc.merchant"]
+            },
+            "list_items": ["item.potion"]
+        },
+        "room.bridge": {
+            "name": "THE BRIDGE !!!!!!",
+            "description": "Just a simple bridge but i wanted to make it badass",
+            "exits": {
+                "east": "room.village",
+                "west": "room.farming",
+                "south": "room.monkey"
+            },
+            "list_items": ["item.penny"]
+        },
+        "room.farming": {
+            "name": "SAVANE",
+            "description": "A zone where differents monsters live",
+            "exits": {
+                "east": "room.bridge",
+                "north": "room.final_zone"
+            },
+            "spawns": {
+                "npc_type": ["npc.ogre", "npc.fire_elem"]
+            }
+        },
+        "room.monkey": {
+            "name": "Monkey Field",
+            "description": "Sacha wanted monkeys playing base ball, so there are mokeys playing base ball",
+            "exits": {
+                "north": "room.bridge"
+            },
+            "spawns": {
+                "npc_type": ["npc.monkeys"]
+            },
+            "list_items": ["item.bat"]
+        },
+        "room.bonus": {
+            "name": "?????????????",
+            "description": "What are you doing here ? There is nothing, Go back !",
+            "exits": {
+                "south": "room.start"
+            },
+            "list_items": ["item.godsword"]
+        },
+        "room.final_zone": {
+            "name": "Mathis devil's lair",
+            "description": "",
+            "exits": {
+                "east": "room.broken_house",
+                "south": "room.farming"
+            },
+            "spawns": {
+                "npc_type": ["npc.final_boss"]
+            }
+        }
+    },
+    "items": {
+        "item.bsword": {
+            "name": "Broken Sword",
+            "description": "Vestige of fierce battles, it was a great weapon. Now it's just a little bit better than your bear fists",
+            "stats": {
+                "atk": 2
+            },
+            "obtainable": true 
+        },
+        "item.godsword": {
+            "name": "'Broken' Sword",
+            "description": "WTF !?",
+            "stats": {
+                "atk": 10000
+            },
+            "obtainable": true 
+        },
+        "item.garmor": {
+            "name": "Guard's armor",
+            "description": "Classic armor, nothing fancy. It does what it has to do",
+            "stats":{
+                "def": 20
+            },
+            "obtainable": true 
+        },
+        "item.gsword": {
+            "name": "Guard's sword",
+            "description": "Classic sword. This sword can cut.",
+            "stats": {
+                "atk": 30
+            },
+            "obtainable": true 
+        },
+        "item.potion": {
+            "name": "Healing potion",
+            "description": "Everything is in the name",
+            "obtainable": true 
+        },
+        "item.penny": {
+            "name": "Lost Lucky Penny",
+            "description": "Someone lost it, maybe you could find its owner",
+            "obtainable": true 
+        },
+        "item.bat": {
+            "name": "Baseball bat",
+            "description": "",
+            "obtainable": true
+        },
+        "item.crown": {
+            "name": "Crown",
+            "description": "You are the new king",
+            "obtainable": true
+        }
+    },
+    "npcs": {
+        "npc.scared_one": {
+            "name": "Scared Villager",
+            "description": "a villager in danger",
+            "dialogue": ["Help me, please !!!!"],
+            "quest_dialogue": [
+                { "quest": "quest.kill_goblin", "status": "ready",     "lines": ["You killed it ! Tell me when you are ready."] },
+                { "quest": "quest.kill_goblin", "status": "completed", "lines": ["Thank you for helping me !"] }
+            ],
+            "hostile": false,
+            "stats": {
+                "hp": 20
+            }
+        },
+        "npc.chief": {
+            "name": "Xavier",
+            "description": "Boss of this village",
+            "dialogue": ["Welcome to my village"],
+            "quest_dialogue": [
+                { "quest": "quest.kill_final_boss", "status": "ready",     "lines": ["You killed him ! Come and take the crown !"] },
+                { "quest": "quest.kill_final_boss", "status": "completed", "lines": ["You are the new W.D !!!!!"] }
+            ],
+            "hostile": false,
+            "stats": {
+                "hp": 42
+            }
+        },
+        "npc.monkeys": {
+            "name": "Monkeys Baseball Team",
+            "description": "Bunch of ape, very good at baseball",
+            "dialogue": ["Ooh-ooh-aah-aah !!", "Eek-eek..."],
+            "hostile": false,
+            "stats": {
+                "hp": 1
+            }
+        },
+        "npc.merchant": {
+            "name": "Feeftea Scents",
+            "description": "Owner of the Candy-Shop",
+            "dialogue": ["Welcome to the Candy Shop, Want one taste of what I got?"],
+            "hostile": false,
+            "stats": {
+                "hp": 1
+            }
+        },
+        "npc.gobelin": {
+            "name": "Sachou",
+            "description": "A random gobelin, here to do bad things",
+            "dialogue": ["Shiiiishishi !!!"],
+            "hostile": true,
+            "stats": {
+                "hp": 50,
+                "atk": 15,
+                "def": 0
+            }
+        },
+        "npc.ogre": {
+            "name": "Coco",
+            "description": "A random ogre, one thing sure: he is eating well",
+            "dialogue": ["Me hungry and angry !!"],
+            "hostile": true,
+            "stats": {
+                "hp": 120,
+                "atk": 20,
+                "def": 20
+            }
+        },
+        "npc.fire_elem": {
+            "name": "Polo",
+            "description": "A fire elemental, he is so hot !",
+            "dialogue": ["BUUUUUUUUURN !!!!"],
+            "hostile": true,
+            "stats": {
+                "hp": 100,
+                "atk": 40,
+                "def": 10
+            }
+        },
+        "npc.final_boss": {
+            "name": "Mathis W.D",
+            "description": "the bad guy of our story",
+            "dialogue": ["I will destroy your world !"],
+            "hostile": true,
+            "stats": {
+                "hp": 1000,
+                "atk": 30,
+                "def": 40
+            }
+        }
+    },
+    "quests": {
+        "quest.kill_goblin":{
+            "description": "Kill the goblin and rescue the villager",
+            "owned": "npc.scared_one",
+            "objective": {
+                "quest_type":"defeat_npc", 
+                "target": "npc.gobelin"
+            },
+            "reward": "item.gsword"
+        },
+        "quest.bring_back_the_coin":{
+            "description": "Bring back the lucky penny to the merchant",
+            "owned": "npc.merchant",
+            "objective": {
+                "quest_type":"have_item", 
+                "target": "item.penny"
+            },
+            "reward": "item.garmor"
+        },
+        "quest.kill_final_boss":{
+            "description": "Kill Mathis in his lair and save the world",
+            "owned": "npc.chief",
+            "objective": {
+                "quest_type":"defeat_npc", 
+                "target": "npc.final_boss"
+            },
+            "reward": "item.crown"
+        }
+    }
+}

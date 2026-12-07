@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Answer Protocol</title>
+<style>
+	* { box-sizing: border-box; }
+
+	html, body {
+		margin: 0;
+		height: 100%;
+		overflow: hidden;
+		font-family: Arial, sans-serif;
+		background: #0d1a10;
+		color: white;
+	}
+
+	#app {
+		height: 100vh;
+		display: grid;
+		grid-template-columns: 1fr 22%;
+		grid-template-rows: 1fr 26vh;
+		grid-template-areas:
+			"scene chat"
+			"desc  dir";
+		gap: 10px;
+		padding: 10px;
+	}
+
+	.panel {
+		background-color: rgba(26, 58, 34, 0.80);
+		border: 1px solid rgba(130, 200, 140, 0.45);
+		border-radius: 6px;
+		min-height: 0;
+		min-width: 0;
+	}
+
+	#scene {
+		grid-area: scene;
+		position: relative;
+		overflow: hidden;
+		background: #000;
+	}
+	
+	#image {
+		position: absolute;
+		/* bottom : -50px;  */
+		left: 0;
+		right: 0;
+		bottom: 10;
+		width: 100%;
+		/* height: calc(100% + 50px); */
+		object-fit: cover;
+	}
+
+	#topbar {
+		position: absolute;
+		top: 0; left: 0; right: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 10px;
+		background: rgba(12, 38, 20, 0.80);
+		z-index: 2;
+	}
+	#topbar input {
+		padding: 7px;
+		border: none;
+		border-radius: 5px;
+		min-width: 0;
+		width: 140px;
+	}
+	#status { margin: 0; font-size: 13px; flex: 1; min-width: 100px; }
+	#server-players { margin: 0; font-size: 13px; }
+	#hp-bar { width: 120px; }
+
+	/* Inventaire : panneau par-dessus l'image */
+	#inventory-panel {
+		position: absolute;
+		left: 10px;
+		bottom: 10px;
+		max-width: 60%;
+		padding: 8px 10px;
+		background: rgba(12, 38, 20, 0.88);
+		border: 1px solid rgba(130, 200, 140, 0.45);
+		border-radius: 6px;
+		z-index: 2;
+	}
+	#inventory-panel[hidden] { display: none; }
+	#inventory-panel h3 { margin: 0 0 6px; font-size: 14px; }
+	#inventory { display: flex; flex-wrap: wrap; gap: 5px; }
+
+	#chat {
+		grid-area: chat;
+		display: flex;
+		flex-direction: column;
+		padding: 10px;
+	}
+	.titre-chat {
+		text-align: center;
+		font-size: 20px;
+		font-weight: bold;
+		padding: 8px;
+		background-color: rgba(12, 38, 20, 0.85);
+		color: #c9f0ce;
+		border-radius: 6px;
+		margin-bottom: 8px;
+	}
+	#chat h3, #chat h4 {
+		margin: 6px 0 4px;
+		font-size: 12px;
+		color: #9fd8a6;
+		text-transform: uppercase;
+	}
+	.chat-pane {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 8px;
+		border-radius: 6px;
+		background-color: rgba(8, 28, 14, 0.50);
+		font-size: 13px;
+	}
+	.chat-pane p { margin: 0 0 6px; overflow-wrap: anywhere; }
+	.group-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+	.group-controls input { flex: 1 1 100%; min-width: 0; padding: 6px; border: none; border-radius: 5px; }
+	.saisie-chat { display: flex; gap: 5px; margin-top: 8px; }
+	.saisie-chat select { padding: 8px 2px; border-radius: 5px; border: none; }
+	.saisie-chat input {
+		flex: 1;
+		min-width: 0;
+		padding: 8px;
+		border: none;
+		border-radius: 5px;
+	}
+
+	#desc {
+		grid-area: desc;
+		display: flex;
+		overflow: hidden;
+	}
+	#desc-text {
+		flex: 1;
+		min-width: 0;
+		padding: 10px 14px;
+		overflow-y: auto;
+	}
+	#room-name { margin: 0 0 6px; font-size: 20px; }
+	#room-desc { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
+	#players, #response { margin: 0 0 6px; font-size: 13px; }
+	#response { color: #e6d58a; white-space: pre-line; }
+
+	#side-actions {
+		width: 30%;
+		min-width: 190px;
+		display: flex;
+		flex-direction: column;
+		border-left: 1px solid rgba(130, 200, 140, 0.45);
+	}
+	.box {
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		padding: 8px;
+	}
+	.box + .box { border-top: 1px solid rgba(130, 200, 140, 0.45); }
+	.box-title { font-size: 11px; color: #9fd8a6; margin: 0 0 5px; text-transform: uppercase; }
+	.box-buttons { display: flex; flex-wrap: wrap; gap: 5px; }
+
+	#dir {
+		grid-area: dir;
+		display: flex;
+		flex-direction: column;
+		padding: 8px;
+	}
+	#exits {
+		--cell: min(50px, 5vh);
+		flex: 1;
+		display: grid;
+		grid-template-columns: repeat(3, var(--cell));
+		grid-template-rows: repeat(3, var(--cell));
+		gap: 5px;
+		justify-content: center;
+		align-content: center;
+	}
+	.fleche {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		padding: 0;
+		font-size: 20px;
+		border-radius: 8px;
+		background-color: rgba(30, 80, 42, 0.95);
+		border: 1px solid rgba(160, 225, 170, 0.6);
+	}
+	.fleche-n { grid-column: 2; grid-row: 1; }
+	.fleche-w { grid-column: 1; grid-row: 2; }
+	.fleche-e { grid-column: 3; grid-row: 2; }
+	.fleche-s { grid-column: 2; grid-row: 3; }
+	.exit-extra { grid-column: 1 / -1; }
+
+	button {
+		padding: 7px 12px;
+		font-size: 12px;
+		font-weight: bold;
+		color: white;
+		background-color: rgba(22, 66, 34, 0.90);
+		border: 1px solid rgba(140, 210, 150, 0.40);
+		border-radius: 5px;
+		cursor: pointer;
+		transition: transform 0.2s, background-color 0.2s;
+	}
+	button:hover:not(:disabled) {
+		background-color: rgba(52, 125, 66, 0.95);
+		transform: scale(1.05);
+	}
+	button.actif {
+		background-color: rgba(76, 160, 88, 0.95);
+		border-color: white;
+	}
+	button:disabled {
+		opacity: 0.3;
+		cursor: default;
+	}
+	#exits button {
+		min-width: 60px;
+		padding: 12px 14px;
+		font-size: 14px;
+		background-color: rgba(30, 30, 30, 0.80);
+	}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+	<div id="scene" class="panel">
+		<img id="image" alt="">
+
+		<div id="topbar">
+			<input id="pseudo" placeholder="Pseudo">
+			<button id="connect">CONNECTION</button>
+			<p id="status"></p>
+			<progress id="hp-bar" max="100" value="100"></progress>
+			<p id="server-players"></p>
+		</div>
+
+		<div id="inventory-panel" hidden>
+			<h3>INVENTORY</h3>
+			<div id="inventory"></div>
+		</div>
+	</div>
+
+	<div id="chat" class="panel">
+		<div class="titre-chat">CHAT</div>
+		<h4>Group</h4>
+		<div id="chatgroup" class="chat-pane"></div>
+
+		<h4>Global</h4>
+		<div id="chatglobal" class="chat-pane"></div>
+
+		<h4>Room</h4>
+		<div id="chatroom" class="chat-pane"></div>
+
+		<h3>Log</h3>
+		<div id="log" class="chat-pane"></div>
+
+		<h3>Group</h3>
+		<div class="group-controls">
+			<input id="group-target" placeholder="player/groupe name">
+			<button id="group-create">Create</button>
+			<button id="group-invite">Invite</button>
+			<button id="group-join">Join</button>
+			<button id="group-leave">Leave</button>
+		</div>
+
+		<div class="saisie-chat">
+			<select id="chat-scope">
+				<option value="GLOBAL">GLOBAL</option>
+				<option value="GROUP">GROUP</option>
+				<option value="ROOM">ROOM</option>
+			</select>
+			<input id="message" placeholder="Message..." autocomplete="off">
+			<button id="Send">SEND</button>
+		</div>
+	</div>
+
+	<div id="desc" class="panel">
+		<div id="desc-text">
+			<h2 id="room-name"></h2>
+			<p id="room-desc"></p>
+			<p id="players"></p>
+			<p id="response"></p>
+		</div>
+
+		<div id="side-actions">
+			<div class="box">
+				<p class="box-title">POSSIBLE ACTIONS</p>
+				<div class="box-buttons">
+					<button id="look">LOOK</button>
+					<button id="inventorybtn">INVENTORY</button>
+					<button id="statusbtn">STATUS</button>
+					<button id="whobtn">WHO</button>
+					<button id="questsbtn">QUESTS</button>
+					<button id="quitbtn">QUIT</button>
+				</div>
+				<div id="pnj" class="box-buttons" style="margin-top:5px"></div>
+			</div>
+			<div class="box">
+				<p class="box-title">ITEM TO PICK-UP</p>
+				<div id="items" class="box-buttons"></div>
+			</div>
+		</div>
+	</div>
+
+	<div id="dir" class="panel">
+		<div class="box-title">DIRECTIONS</div>
+		<div id="exits"></div>
+	</div>
+
+</div>
+
+
+<script>
+  const image = document.getElementById("image")
+  const titre = document.getElementById("room-name")
+  const description = document.getElementById("room-desc")
+  const button = document.getElementById("look")
+  const itemsDiv = document.getElementById("items")
+  const pseudo = document.getElementById("pseudo")
+  const connectBtn = document.getElementById("connect")
+  const p = document.getElementById("status")
+  const exitsDiv = document.getElementById("exits")
+  const playersDiv = document.getElementById("players")
+  const inventoryBtn = document.getElementById("inventorybtn")
+  const inventoryDiv = document.getElementById("inventory")
+  const inventoryPanel = document.getElementById("inventory-panel")
+  const pnjDiv = document.getElementById("pnj")
+  const chatgroupDiv = document.getElementById("chatgroup")
+  const chatglobalDiv = document.getElementById("chatglobal")
+  const chatroomDiv = document.getElementById("chatroom")
+  const chatScope = document.getElementById("chat-scope")
+  const messageInput = document.getElementById("message")
+  const sendBtn = document.getElementById("Send")
+  const logDiv = document.getElementById("log")
+  const responseText = document.getElementById("response")
+  const serverPlayers = document.getElementById("server-players")
+  const hpBar = document.getElementById("hp-bar")
+  const statusBtn = document.getElementById("statusbtn")
+  const whoBtn = document.getElementById("whobtn")
+  const quitBtn = document.getElementById("quitbtn")
+  const questsBtn = document.getElementById("questsbtn")
+  const groupTarget = document.getElementById("group-target")
+  const groupCreate = document.getElementById("group-create")
+  const groupInvite = document.getElementById("group-invite")
+  const groupJoin = document.getElementById("group-join")
+  const groupLeave = document.getElementById("group-leave")
+  const roomImages = {
+	"room.start": "/img/Forest.jpg",
+	"room.broken_house": "/img/Broken House.jpg",
+	"room.farming": "/img/SAVANE.jpg",
+	"room.village": "/img/Nyelle Village.jpg",
+	"room.bonus": "/img/bonus.jpg",
+	"room.bridge": "/img/THE BRIDGE !!!!!!.jpg",
+	"room.road": "/img/Road to Nyelle Village.jpg",
+	"room.shop": "/img/Candy-Shop.jpg",
+	"room.monkey": "/img/Monkey.jpg",
+	"room.final_zone": "/img/salle boss.jpg",
+  }
+	let source = null
+	const pending = []
+	let fighting = null
+	let attackTarget = null
+
+	let names = {}
+
+	async function loadNames() {
+		try {
+			const response = await fetch("/map.json")
+			const world = await response.json()
+			for (const id of Object.keys(world.items)) {
+				names[id] = world.items[id].name
+			}
+			for (const id of Object.keys(world.npcs)) {
+				names[id] = world.npcs[id].name
+			}
+		} catch (e) {
+			console.error(e)
+		}
+	}
+	loadNames()
+
+	function nameOf(id) {
+		return names[id] || id
+	}
+
+	function showRoom(data) {
+		itemsDiv.replaceChildren()
+		exitsDiv.replaceChildren()
+		pnjDiv.replaceChildren()
+		titre.textContent = data.room.name
+		description.textContent = data.room.description
+		image.alt = data.room.name
+		image.src = roomImages[data.room.id] || "/img/default.jpg"
+		for (const element of data.items) {
+			const b = document.createElement("button")
+			b.textContent = nameOf(element)
+			b.addEventListener("click", function () { send("TAKE " + element) })
+			itemsDiv.append(b)
+		}
+		const arrows = { N: "N", W: "W", E: "E", S: "S" }
+		const available = {}
+		const extras = []
+		for (const direction of Object.keys(data.room.exits)) {
+			const letter = direction[0].toUpperCase()
+			if (arrows[letter] && !available[letter]) {
+				available[letter] = direction
+			} else {
+				extras.push(direction)
+			}
+		}
+		for (const letter of ["N", "W", "E", "S"]) {
+			const e = document.createElement("button")
+			e.className = "fleche fleche-" + letter.toLowerCase()
+			e.textContent = arrows[letter]
+			if (available[letter]) {
+				e.title = available[letter]
+				e.addEventListener("click", function () { send("MOVE " + available[letter]) })
+			} else {
+				e.disabled = true
+			}
+			exitsDiv.append(e)
+		}
+		for (const direction of extras) {
+			const x = document.createElement("button")
+			x.className = "exit-extra"
+			x.textContent = direction
+			x.addEventListener("click", function () { send("MOVE " + direction) })
+			exitsDiv.append(x)
+		}
+		playersDiv.textContent = "Players here: " + data.players.length + " (" + data.players.join(", ") + ")"
+		if (fighting && !data.npcs.includes(fighting)) {
+			fighting = null
+		}
+		for (const persona of data.npcs) {
+			const n = document.createElement("button")
+			const att = document.createElement("button")
+			att.textContent = "Attack " + nameOf(persona)
+			if (fighting == persona) {
+				att.classList.add("actif")
+			}
+			att.addEventListener("click", function () {
+				attackTarget = persona
+				send("ATTACK " + persona)
+			})
+			const flee = document.createElement("button")
+			flee.textContent = "Flee"
+			flee.addEventListener("click", function () {
+				send("FLEE")
+			})
+			n.textContent = "Talk " + nameOf(persona)
+			n.addEventListener("click", function () { send("TALK " + persona) })
+			const quest = document.createElement("button")
+			quest.textContent = "Quest " + nameOf(persona)
+			quest.addEventListener("click", function () {
+				send("QUEST " + persona)
+			})
+			const complete = document.createElement("button")
+			complete.textContent = "Complete " + nameOf(persona)
+			complete.addEventListener("click", function () {
+				send("COMPLETE " + persona)
+			})
+			pnjDiv.append(n)
+			pnjDiv.append(att)
+			pnjDiv.append(flee)
+			pnjDiv.append(quest)
+			pnjDiv.append(complete)
+		}
+	}
+
+	function showInventory(items) {
+		inventoryDiv.replaceChildren()
+		for (const element of items) {
+			const i = document.createElement("button")
+			i.textContent = element
+			i.addEventListener("click", function () { send("DROP " + element) })
+			inventoryDiv.append(i)
+		}
+	}
+
+	function showQuests(list) {
+		if (list.length == 0) {
+			responseText.textContent = "No quests yet"
+			return
+		}
+
+		const lines = []
+
+		for (const q of list) {
+			lines.push(q.quest_id + ": " + q.status + " " + (q.progress || ""))
+		}
+
+		responseText.textContent = lines.join("\n")
+	}
+
+	function showQuest(data) {
+		responseText.textContent = "Quest: " + data.description + " (reward: " + data.reward + ")"
+	}
+
+	function showComplete(data) {
+		responseText.textContent = "Quest completed: " + data.description + " (reward: " + data.reward + ")"
+	}
+
+	function showAttack(data) {
+		responseText.textContent = "You dealt " + data.damage + " damage. Enemy HP: " + data.target_hp + ". Your HP: " + data.attacker_hp + " (" + data.status + ")"
+	}
+
+	function handleEvent(line) {
+		const parts = line.split(" ")
+		if (parts[2] == "CHAT") {
+			const player = parts[3]
+			const message = parts.slice(4).join(" ")
+			const text = player + ": " + message
+			const new_line = document.createElement("p")
+			if (parts[1] == "GLOBAL"){
+				new_line.textContent = text
+				chatglobalDiv.append(new_line)
+			} else if (parts[1] == "GROUP"){
+				new_line.textContent = text
+				chatgroupDiv.append(new_line)
+			} else if (parts[1] == "ROOM"){
+				new_line.textContent = text
+				chatroomDiv.append(new_line)
+			}
+		} else if (parts[2] == "PRESENCE") {
+			const who = parts[4]
+			if (parts[3] == "ENTER") {
+				addLog(who + " entered the room")
+			} else {
+				addLog(who + " left the room")
+			}
+			send("LOOK")
+		} else if (parts[1] == "STATS") {
+			serverPlayers.textContent = "Players online: " + parts[2].split("=")[1]
+		} else if (parts[1] == "GROUP") {
+			addLog("Group: " + parts[2] + " " + parts[3])
+		}
+
+	}
+
+
+	async function sendNow(texte) {
+		pending.push( texte.split(" ")[0])
+		const response = await fetch("/cmd", { method: "POST", body: texte})
+		if (response.status == 401) {
+			pending.pop()
+			p.textContent = "Not connected: please log in first"
+		} else if (response.status != 200) {
+			pending.pop()
+			p.textContent = "Command error: " + response.status
+		}
+	}
+
+	let lastSend = Promise.resolve()
+
+	function send(texte) {
+	lastSend = lastSend.then(function () {
+		return sendNow(texte)
+	}).catch(function (e) {
+		pending.pop()
+		p.textContent = "Bridge unreachable"
+		console.error("send failed:", e)
+	})
+	return lastSend
+	}
+
+
+	function showDialogue(payload) {
+	let text
+	try {
+		const data = JSON.parse(payload)
+		text = data.npc + ": " + data.dialogue
+	} catch (e) {
+		text = payload
+	}
+	responseText.textContent = text
+	}
+
+	function showStatus(data) {
+		responseText.textContent = "HP: " + data.hp + "/" + data.max_hp + " (" + data.status + ")"
+		hpBar.max = data.max_hp
+		hpBar.value = data.hp
+	}
+
+	function showWho(payload) {
+		let text
+		try {
+			const data = JSON.parse(payload)
+			text = "Online: " + data.server + " — here: " + data.room.join(", ")
+		} catch (e) {
+			text = "Online: " + payload.split("=")[1]
+		}
+		responseText.textContent = text
+	}
+
+
+	function onMessage(event) {
+	console.log("reçu :", event.data)
+	if (event.data.startsWith("EVT ")) {
+		handleEvent(event.data)
+		return
+	}
+	const cmd = pending.shift()
+	if (event.data.startsWith("ERR ")) {
+		p.textContent = cmd + " failed: " + event.data.slice(4)
+		return
+	}
+	const payload = event.data.slice(3)
+	if (cmd == "LOOK") {
+		try {
+			showRoom(JSON.parse(payload))
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "LOOK: invalid response from server"
+		}
+	} else if (cmd == "INVENTORY") {
+		try {
+			showInventory(JSON.parse(payload))
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "INVENTORY: invalid response from server"
+		}
+	} else if (cmd == "MOVE" || cmd == "TAKE" || cmd == "DROP") {
+		if (cmd == "MOVE") {
+			fighting = null
+		}
+		send("LOOK")
+		send("INVENTORY")
+	} else if (cmd == "TALK") {
+		showDialogue(payload)
+	} else if (cmd == "ATTACK") {
+		try {
+			const data = JSON.parse(payload)
+			showAttack(data)
+			fighting = data.target_hp > 0 ? attackTarget : null
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "ATTACK: invalid response from server"
+		}
+		send("STATUS")
+	} else if (cmd == "FLEE") {
+		fighting = null
+		responseText.textContent = payload == "" ? "You fled from the fight" : "Flee: " + payload
+		send("STATUS")
+	} else if (cmd == "STATUS") {
+		try {
+			showStatus(JSON.parse(payload))
+			send("LOOK")
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "STATUS: invalid response from server"
+		}
+	} else if (cmd == "QUEST") {
+		try {
+			showQuest(JSON.parse(payload))
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "QUEST: invalid response from server"
+		}
+	} else if (cmd == "COMPLETE") {
+		try {
+			showComplete(JSON.parse(payload))
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "COMPLETE: invalid response from server"
+		}
+		send("INVENTORY")
+	} else if (cmd == "QUESTS") {
+		try {
+			showQuests(JSON.parse(payload))
+		} catch (e) {
+			console.error("JSON invalide :", payload, e)
+			p.textContent = "QUESTS: invalid response from server"
+		}
+	} else if (cmd == "WHO") {
+		showWho(payload)
+	} else if (cmd == "GROUP") {
+		if (payload == "") {
+			responseText.textContent = "Group: done"
+		} else {
+			responseText.textContent = "Group: " + payload
+		}
+	} else if (cmd == "QUIT") {
+		source.close()
+		p.textContent = "Disconnected"
+		pending.length = 0
+	}
+}
+
+
+	async function connect() {
+		const nom = pseudo.value
+		const response = await fetch("/connect", { method: "POST", body: nom })
+		if (response.status == 200) {
+			source = new EventSource("/events")
+			source.addEventListener("message", function (event) {
+				onMessage(event)
+	})
+	p.textContent = "Welcome " + nom
+	send("LOOK")
+	} else if (response.status == 409) {
+		p.textContent = "Pseudo alredy taken"
+	} else if (response.status == 400) {
+		p.textContent = "Pseudo invalide"
+	} else if (response.status == 502) {
+		p.textContent = "can't reache seveur"
+	} else {
+		p.textContent = response.status
+	}
+	}
+	button.addEventListener("click", function () {
+		send("LOOK")
+	})
+	inventoryBtn.addEventListener("click", function () {
+		inventoryPanel.hidden = !inventoryPanel.hidden
+		inventoryBtn.classList.toggle("actif", !inventoryPanel.hidden)
+		if (!inventoryPanel.hidden) {
+			send("INVENTORY")
+		}
+	})
+	connectBtn.addEventListener("click", function () {
+		connect()
+	})
+	statusBtn.addEventListener("click", function () {
+		send("STATUS")
+	})
+	whoBtn.addEventListener("click", function () {
+		send("WHO")
+	})
+	quitBtn.addEventListener("click", function () {
+		send("QUIT")
+	})
+	questsBtn.addEventListener("click", function () {
+		send("QUESTS")
+	})
+	groupCreate.addEventListener("click", function () {
+		send("GROUP CREATE")
+	})
+	groupInvite.addEventListener("click", function () {
+		const target = groupTarget.value.trim()
+
+		if (target == "") {
+			return
+		}
+
+		send("GROUP INVITE " + target)
+		groupTarget.value = ""
+	})
+	groupJoin.addEventListener("click", function () {
+		const target = groupTarget.value.trim()
+
+		if (target == "") {
+			return
+		}
+
+		send("GROUP JOIN " + target)
+		groupTarget.value = ""
+	})
+	groupLeave.addEventListener("click", function () {
+		send("GROUP LEAVE")
+	})
+	sendBtn.addEventListener("click", function () {
+		if (messageInput.value.trim() == "") {
+			return
+		}
+		send("CHAT " + chatScope.value + " " + messageInput.value.trim())
+		messageInput.value = ""
+	})
+	messageInput.addEventListener("keydown", function (e) {
+		if (e.key == "Enter") {
+			sendBtn.click()
+		}
+	})
+	function addLog(text) {
+		const new_line = document.createElement("p")
+		new_line.textContent = text
+		logDiv.append(new_line)
+	}
+</script>
+</body>
+</html>
